@@ -1,18 +1,20 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
-from auth import get_current_user, register_user, login_user, create_token
+load_dotenv(Path(__file__).with_name(".env"))
+
+from auth import get_current_user
 from cadence import detect_gaps
 from contacts import build_contact_map, build_handle_groups
 from claude_client import suggest_reply, suggest_gift, conversation_insights, _get_cached_insights
 from db import init_app_db
 from models import (
-    AuthRequest,
     CachedInsightsResponse,
     ContactStats,
     Friend,
@@ -23,7 +25,6 @@ from models import (
     InsightsResponse,
     Message,
     ReplyResponse,
-    TokenResponse,
 )
 from queries import (
     contact_stats,
@@ -49,27 +50,11 @@ app = FastAPI(title="Bumper", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-# --- Auth ---
-
-
-@app.post("/api/auth/register", response_model=TokenResponse)
-def api_register(body: AuthRequest):
-    register_user(body.username, body.password)
-    token = create_token(body.username)
-    return TokenResponse(access_token=token)
-
-
-@app.post("/api/auth/login", response_model=TokenResponse)
-def api_login(body: AuthRequest):
-    token = login_user(body.username, body.password)
-    return TokenResponse(access_token=token)
 
 
 # --- Search ---

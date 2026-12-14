@@ -1,9 +1,23 @@
-import os
+import asyncio
 import time
 
-import anthropic
+from fastapi import HTTPException
+
+import ask_agent
 
 from queries import conversation, recent_group_messages_for_handle, sibling_handle_ids
+
+
+def _generate(system_prompt: str, user_prompt: str) -> str:
+    # Dashboard routes are synchronous FastAPI worker functions.
+    try:
+        return asyncio.run(ask_agent.dashboard_answer(system_prompt, user_prompt))
+    except PermissionError as exc:
+        raise HTTPException(503, ask_agent.SIGN_IN) from exc
+    except TimeoutError as exc:
+        raise HTTPException(504, "Codex timed out. Try again.") from exc
+    except Exception as exc:
+        raise HTTPException(502, "Codex could not finish. Check your connection and usage limits.") from exc
 
 
 def _relative_time(ts: float) -> str:
@@ -110,15 +124,8 @@ def suggest_reply(handle_id: int, reachout: bool = False) -> dict:
             "Suggest a reply I could send next."
         )
 
-    client = anthropic.Anthropic(api_key=os.environ.get("ANTHROPIC_API_KEY", ""))
-    response = client.messages.create(
-        model="claude-sonnet-4-6",
-        max_tokens=300,
-        system=system_prompt,
-        messages=[{"role": "user", "content": user_prompt}],
-    )
     return {
-        "suggestion": response.content[0].text,
+        "suggestion": _generate(system_prompt, user_prompt),
         "debug_system_prompt": system_prompt,
         "debug_user_prompt": user_prompt,
     }
@@ -180,15 +187,8 @@ def suggest_gift(handle_id: int) -> dict:
         "Based on this conversation, what would be thoughtful gift ideas for this friend?"
     )
 
-    client = anthropic.Anthropic(api_key=os.environ.get("ANTHROPIC_API_KEY", ""))
-    response = client.messages.create(
-        model="claude-sonnet-4-6",
-        max_tokens=800,
-        system=system_prompt,
-        messages=[{"role": "user", "content": user_prompt}],
-    )
     return {
-        "suggestion": response.content[0].text,
+        "suggestion": _generate(system_prompt, user_prompt),
         "debug_system_prompt": system_prompt,
         "debug_user_prompt": user_prompt,
     }
@@ -198,7 +198,7 @@ def _get_cached_insights(handle_id: int) -> tuple[float, int, str] | None:
     from db import get_app_db
     db = get_app_db()
     row = db.execute(
-        "SELECT last_ts, num_msgs, insights FROM insights_cache WHERE handle_id = ?",
+        "SELECT last_ts, num_msgs, insights FROM codex_insights_cache WHERE handle_id = ?",
         (handle_id,),
     ).fetchone()
     db.close()
@@ -211,7 +211,7 @@ def _save_cached_insights(handle_id: int, last_ts: float, num_msgs: int, insight
     from db import get_app_db
     db = get_app_db()
     db.execute(
-        """INSERT INTO insights_cache (handle_id, last_ts, num_msgs, insights)
+        """INSERT INTO codex_insights_cache (handle_id, last_ts, num_msgs, insights)
            VALUES (?, ?, ?, ?)
            ON CONFLICT(handle_id) DO UPDATE SET last_ts=?, num_msgs=?, insights=?""",
         (handle_id, last_ts, num_msgs, insights, last_ts, num_msgs, insights),
@@ -265,13 +265,6 @@ def conversation_insights(handle_id: int, refresh: bool = False) -> tuple[str, b
         "Analyze this conversation and give me insights."
     )
 
-    client = anthropic.Anthropic(api_key=os.environ.get("ANTHROPIC_API_KEY", ""))
-    response = client.messages.create(
-        model="claude-sonnet-4-6",
-        max_tokens=1000,
-        system=system_prompt,
-        messages=[{"role": "user", "content": user_prompt}],
-    )
-    result = response.content[0].text
+    result = _generate(system_prompt, user_prompt)
     _save_cached_insights(handle_id, last_ts, num_msgs, result)
     return result, False

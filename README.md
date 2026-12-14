@@ -8,8 +8,7 @@ Ask questions about your iMessage history in natural language or browse the dash
 - Python 3.11+
 - Node.js 18+
 - Full Disk Access granted to your terminal app (System Settings > Privacy & Security > Full Disk Access)
-- [Anthropic API key](https://console.anthropic.com/) (optional, for dashboard suggestions and insights only)
-- A ChatGPT account with Codex access for Ask Bumper
+- A ChatGPT account with Codex access for Ask and dashboard features
 
 ## Setup
 
@@ -26,12 +25,6 @@ Sign in once from the backend directory. Open the printed URL and complete the b
 
 ```bash
 .venv/bin/python ask_agent.py
-```
-
-For the optional Claude features, create a `backend/.env` file:
-
-```
-ANTHROPIC_API_KEY=sk-ant-...
 ```
 
 ### 2. Frontend
@@ -80,10 +73,10 @@ Run `.venv/bin/python -m unittest test_ask` from backend for synthetic database 
 
 - **Backend**: FastAPI + SQLite (reads iMessage DB read-only, separate app DB for auth/cache)
 - **Frontend**: React + TypeScript + Tailwind CSS + Vite
-- **AI**: OpenAI Codex SDK for Ask, Claude for dashboard features
+- **AI**: OpenAI Codex SDK for Ask and all dashboard features
 
 ## Privacy
 
 Keep this single-user app bound to loopback. The local bearer token is fixed and does not protect against other processes on your Mac. Do not expose the server to a network.
 
-Messages are read locally. Ask sends questions and SQL tool results, which can include sensitive message text, contact details and metadata, to Codex for processing. Questions, answers and SQL are stored in `backend/app.db`. Codex can retain session transcripts including tool outputs under `~/.bumper/codex`. Dashboard AI features send conversation excerpts to Anthropic. Avoid asking for secrets.
+Messages are read locally. Ask sends questions and SQL tool results, which can include sensitive message text, contact details and metadata, to Codex for processing. Questions, answers and SQL are stored in `backend/app.db`. Codex can retain session transcripts including tool outputs under `~/.bumper/codex`. Dashboard replies, reachouts, gifts and insights send selected conversation excerpts to Codex in separate ephemeral threads. Bumper caches generated insights locally in `backend/app.db`. Avoid asking for secrets.

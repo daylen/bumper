@@ -32,7 +32,7 @@ def init_app_db():
     )
     conn.execute(
         """
-        CREATE TABLE IF NOT EXISTS insights_cache (
+        CREATE TABLE IF NOT EXISTS codex_insights_cache (
             handle_id INTEGER PRIMARY KEY,
             last_ts REAL NOT NULL,
             num_msgs INTEGER NOT NULL,

@@ -1,20 +1,17 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-
-load_dotenv(Path(__file__).with_name(".env"))
 
 from auth import get_current_user
 import ask
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from cadence import detect_gaps
 from contacts import build_contact_map, build_handle_groups
-from claude_client import suggest_reply, suggest_gift, conversation_insights, _get_cached_insights
+from dashboard import suggest_reply, suggest_gift, conversation_insights, _get_cached_insights
 from db import init_app_db
 from models import (
     CachedInsightsResponse,

@@ -10,6 +10,8 @@ from fastapi.responses import FileResponse
 load_dotenv(Path(__file__).with_name(".env"))
 
 from auth import get_current_user
+import ask
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from cadence import detect_gaps
 from contacts import build_contact_map, build_handle_groups
 from claude_client import suggest_reply, suggest_gift, conversation_insights, _get_cached_insights
@@ -43,6 +45,7 @@ from queries import (
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_app_db()
+    ask.init_history()
     yield
 
 
@@ -50,11 +53,15 @@ app = FastAPI(title="Bumper", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:5173|:8000)",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "[::1]"])
+app.include_router(ask.router)
 
 
 # --- Search ---

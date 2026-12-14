@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { apiFetch, setToken, isLoggedIn } from "../api";
+import { apiFetch, isLoggedIn } from "../api";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -21,11 +21,10 @@ export default function Login() {
     setError(null);
     const endpoint = isRegister ? "/api/auth/register" : "/api/auth/login";
     try {
-      const res = await apiFetch<{ access_token: string }>(endpoint, {
+      await apiFetch(endpoint, {
         method: "POST",
         body: JSON.stringify({ username, password }),
       });
-      setToken(res.access_token);
       navigate("/", { replace: true });
     } catch (e: any) {
       setError(e.message);
